@@ -1,0 +1,33 @@
+# Render a few stills of the page (software WebGL) → artifact "stills"; also times one still
+# gh workflow run stills.yml -f times="3 10 40 70 100 120 142" -f q="ssaa=1"
+name: Stills
+on:
+  workflow_dispatch:
+    inputs:
+      times: { description: 'Space-separated seconds', default: '10 40 57 70 95 106 125 143' }
+      q: { description: 'Page query', default: 'ssaa=1' }
+env:
+  LIB: ${{ github.workspace }}/lemo-opuscar
+  LIB_REF: 3a7132b
+  LEMO_ANGLE: swiftshader
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: film }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Library + headless browser
+        run: |
+          git clone -q https://github.com/lemomo-ai/lemo-opuscar "$LIB"
+          git -C "$LIB" checkout -q "$LIB_REF" || echo "pinned commit not found, using the default branch"
+          cd "$LIB" && (npm ci --no-audit --no-fund || npm install --no-audit --no-fund)
+          node node_modules/playwright-core/cli.js install chromium-headless-shell
+      - name: Stills
+        run: |
+          cd "$LIB"; t0=$(date +%s)
+          node core/render/still.mjs "$GITHUB_WORKSPACE/film" ${{ inputs.times }} --q "${{ inputs.q }}" --out "$GITHUB_WORKSPACE/stills" 2>&1 | tail -20
+          echo "stills took $(( $(date +%s) - t0 )) s for: ${{ inputs.times }}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: stills, path: stills, retention-days: 3 }
