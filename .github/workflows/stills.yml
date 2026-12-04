@@ -4,7 +4,7 @@ name: Stills
 on:
   workflow_dispatch:
     inputs:
-      times: { description: 'Space-separated seconds', default: '10 40 57 70 95 106 125 143' }
+      times: { description: 'Space-separated seconds', default: '200 380 470 560 700 800 870 950 1100 1220 1290 1360 1450 1512' }
       q: { description: 'Page query', default: 'ssaa=1' }
 env:
   LIB: ${{ github.workspace }}/lemo-opuscar
