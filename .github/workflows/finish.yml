@@ -1,4 +1,4 @@
-# Finish: picture from a "Render film" run + black to the end of the soundtrack + the test mix (unchanged) → artifact "sleep-test"
+# Finish: 25-min picture from a "Render film" run + black to the end of the 3 h 4 min soundtrack (rejoined from audio/parts) → artifact "sleep-film-1"
 # gh workflow run finish.yml -f run_id=<render run id>
 name: Finish film
 on:
@@ -11,21 +11,26 @@ permissions:
 jobs:
   finish:
     runs-on: ubuntu-latest
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: sleep-video, path: pic, run-id: '${{ inputs.run_id }}', github-token: '${{ secrets.GITHUB_TOKEN }}' }
+      - name: Soundtrack
+        run: |
+          cat audio/parts/st_* > soundtrack.m4a
+          sha256sum -c audio/parts/SHA256
       - name: Mux
         run: |
           pip install -q imageio-ffmpeg && FF=$(python3 -c 'import imageio_ffmpeg as m; print(m.get_ffmpeg_exe())')
-          D=$($FF -i audio/test_mix.flac 2>&1 | grep -o 'Duration: [0-9:.]*' | cut -c11- | awk -F: '{print $1*3600+$2*60+$3}')
-          echo "soundtrack $D s"
-          $FF -v error -y -i pic/sleep-video.mp4 -i audio/test_mix.flac -filter_complex "[0:v]tpad=stop_mode=add:stop_duration=60:color=black,trim=duration=$D,setpts=PTS-STARTPTS[v]" \
-            -map "[v]" -map 1:a -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -r 30 -c:a aac -b:a 256k -movflags +faststart sleep-test.mp4
-          $FF -hide_banner -i sleep-test.mp4 -af ebur128=peak=true -f null - 2>&1 | grep -E "I:|LRA:|Peak:" | tail -3 | tee -a "$GITHUB_STEP_SUMMARY"
-          ls -la sleep-test.mp4 | tee -a "$GITHUB_STEP_SUMMARY"
-          mkdir stills; for t in 2 6 30 58 60 80 100 104 125 140 144 147 160 184; do $FF -v error -ss $t -i sleep-test.mp4 -frames:v 1 -vf scale=640:-2 -q:v 4 stills/t_$t.jpg; done
+          D=$($FF -i soundtrack.m4a 2>&1 | grep -o 'Duration: [0-9:.]*' | cut -c11- | awk -F: '{print $1*3600+$2*60+$3}')
+          echo "soundtrack $D s" | tee -a "$GITHUB_STEP_SUMMARY"
+          $FF -v error -y -i pic/sleep-video.mp4 -i soundtrack.m4a -filter_complex "[0:v]tpad=stop_mode=add:stop_duration=$D:color=black,trim=duration=$D,setpts=PTS-STARTPTS[v]" \
+            -map "[v]" -map 1:a -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -r 24 -c:a copy -movflags +faststart sleep-film-1.mp4
+          $FF -hide_banner -i sleep-film-1.mp4 2>&1 | grep -E "Duration|Stream" | tee -a "$GITHUB_STEP_SUMMARY"
+          ls -la sleep-film-1.mp4 | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir stills; for t in 5 60 300 700 1000 1490 1512 1530 3000 11000; do $FF -v error -ss $t -i sleep-film-1.mp4 -frames:v 1 -vf scale=480:-2 -q:v 5 stills/t_$t.jpg; done
       - uses: actions/upload-artifact@v4
-        with: { name: sleep-test, path: sleep-test.mp4, retention-days: 30 }
+        with: { name: sleep-film-1, path: sleep-film-1.mp4, retention-days: 30, compression-level: 0 }
       - uses: actions/upload-artifact@v4
         with: { name: check, path: stills, retention-days: 3 }
