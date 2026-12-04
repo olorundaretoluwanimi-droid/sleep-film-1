@@ -75,7 +75,7 @@ export function apartment(E) {
   const floor = S.add(sheet({ U, w: 1.0, h: .4, z: -.05, trans: .25, ppm: 3000, draw: x => { x.fillStyle = PAPER; band(x, -.5, .5, () => -.125, -.2);
     cut(x, () => { x.lineWidth = .0005; for (let i = 0; i < 4; i++) { const yy = -.13 - i * .016; x.beginPath(); x.moveTo(-.5, yy); x.lineTo(.5, yy); x.stroke(); } }); } }));
   const front = S.add(sheet({ U, w: 1.0, h: .4, z: -.025, trans: .03, ppm: 2500, draw: x => { x.fillStyle = PAPER; band(x, -.5, .5, u => -.178 + .002 * Math.sin(u * 7), -.2); } }));
-  tint(wall, '#5e3a24'); tint(frames, '#1e100a'); tint(nook, '#3a2016'); tint(lamp, '#1a0e08'); tint(sofa, '#3c2418'); tint(cushion, '#7a4e34'); folded.material.color.setScalar(.95); draped.material.color.setScalar(.95);
+  tint(wall, '#5e3a24'); tint(frames, '#1e100a'); tint(nook, '#3a2016'); tint(lamp, '#1a0e08'); tint(sofa, '#3c2418'); tint(cushion, '#7a4e34'); folded.material.color.setScalar(.95); draped.material.color.setScalar(.5);
   tint(table, '#241208'); tint(mug, '#3e4e58'); tint(floor, '#8a6038'); tint(front, '#0a0504');
   const lap = E.view === 'lap'; folded.visible = !lap; draped.visible = lap;
   const V = {   // [from, to]: camera [px,py,pz, tx,ty,tz]
@@ -84,14 +84,14 @@ export function apartment(E) {
     window: [[.04, .02, .3, .05, .02, -.12], [.06, .015, .26, .06, .012, -.12]],
     cushion: [[-.07, -.06, .24, -.1, -.08, -.08], [-.09, -.065, .21, -.105, -.082, -.08]],
     lap: [[-.06, -.07, .25, -.08, -.095, -.075], [-.075, -.075, .22, -.085, -.097, -.075]],
-    nook: [[.27, -.01, .27, .33, -.01, -.1], [.31, -.005, .23, .33, -.005, -.1]],
+    nook: [[.3, -.035, .27, .33, -.045, -.1], [.32, -.035, .23, .33, -.045, -.1]],
   };
   return {
     S,
     update(t) {
       const k = seg(t, E.T0 - 2.4, E.T0 + E.dur), on = flick(t);
       lamp.material.userData.u.uGlowLit.value = on; lampFlare.position.set(LX, .022, -.084); lampFlare.userData.set(.5 * on); U.uLit.value = .9;
-      rains.forEach(r => r.set(t)); st.set(t);
+      rains.forEach(r => r.set(t)); st.set(t, E.view === 'window' || E.view === 'nook' ? 0 : 1);
       this._f = cam(E.view, k, t, S, V); this._fade = E.fadeAt ? 1 - ss(seg(t, E.fadeAt, E.fadeAt + 15)) : 1;
     },
     post() { return { focus: this._f, aper: 8, maxCoc: 9, bloom: { strength: .32, radius: .6, threshold: 1.1 } }; },
